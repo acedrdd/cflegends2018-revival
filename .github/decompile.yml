@@ -1,1 +1,23 @@
-
+name: decompile
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          dotnet tool install -g ilspycmd --version 8.2.0.7535
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          for f in Assembly-CSharp Assembly-CSharp-firstpass; do
+            ilspycmd -p -o "src/$f" "$f.dll"
+          done
+          grep -rniE "VersionUpdate|CheckResource|CheckingRes|IIPS|Dolphin|agcloudcs" src > matches.txt || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decompiled
+          path: |
+            src
+            matches.txt
